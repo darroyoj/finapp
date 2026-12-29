@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Finapp</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style; img-src 'self' data: blob:; connect-src 'self' https://api.frankfurter.dev https://www.googleapis.com https://accounts.google.com/gsi/; frame-src https://accounts.google.com/gsi/; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Finapp">
+<meta name="theme-color" content="#0f6b5c">
+<style>
+:root{--bg:#f3f4f1;--card:#fff;--ink:#17211d;--mute:#66736d;--line:#e1e5e1;--acc:#0f6b5c;--accink:#fff;--good:#d7f0df;--goodink:#155c31;--bad:#fbdcd7;--badink:#96271a;--warn:#fbecc4;--warnink:#6d5000}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#111614;--card:#1a211e;--ink:#e8eeea;--mute:#96a39d;--line:#2c3531;--acc:#4cc2aa;--accink:#06231d;--good:#17432a;--goodink:#a8e6bd;--bad:#52221c;--badink:#ffbfb5;--warn:#453608;--warnink:#f4d886}}
+:root[data-theme=dark]{--bg:#111614;--card:#1a211e;--ink:#e8eeea;--mute:#96a39d;--line:#2c3531;--acc:#4cc2aa;--accink:#06231d;--good:#17432a;--goodink:#a8e6bd;--bad:#52221c;--badink:#ffbfb5;--warn:#453608;--warnink:#f4d886}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 system-ui,-apple-system,Roboto,sans-serif;-webkit-tap-highlight-color:transparent}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;padding:0}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#app{max-width:620px;margin:0 auto;padding:0 12px 96px}
+header{position:sticky;top:0;z-index:3;background:var(--bg);padding:10px 0 8px}
+.row{display:flex;align-items:center;gap:8px}.row>.grow{flex:1;min-width:0}
+h1{font-size:19px;margin:0}h2{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute);margin:18px 4px 6px}
+.card{background:var(--card);border-radius:14px;overflow:hidden}
+.item{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:11px 14px;border-bottom:1px solid var(--line)}
+.item:last-child{border-bottom:0}.item .grow{flex:1;min-width:0}
+.sub{color:var(--mute);font-size:12px}.num{font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right}
+.pill{padding:3px 10px;border-radius:99px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap;background:var(--line)}
+.pill.g{background:var(--good);color:var(--goodink)}.pill.b{background:var(--bad);color:var(--badink)}.pill.w{background:var(--warn);color:var(--warnink)}
+.rta{border-radius:14px;padding:12px 16px;margin-top:8px;background:var(--good);color:var(--goodink)}
+.rta.b{background:var(--bad);color:var(--badink)}.rta.z{background:var(--card);color:var(--ink)}
+.rta b{font-size:26px;display:block;font-variant-numeric:tabular-nums}
+.btn{background:var(--acc);color:var(--accink);border-radius:10px;padding:10px 14px;font-weight:600}
+.btn.s{background:var(--card);color:var(--ink);border:1px solid var(--line)}.btn.d{background:var(--bad);color:var(--badink)}
+.btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.nav{position:fixed;bottom:0;left:0;right:0;background:var(--card);border-top:1px solid var(--line);display:flex;justify-content:space-around;padding:6px 4px 10px;z-index:4}
+.nav button{flex:1;font-size:11px;color:var(--mute);display:flex;flex-direction:column;align-items:center;gap:2px}
+.nav button i{font-style:normal;font-size:19px;line-height:24px}.nav button.on{color:var(--acc);font-weight:700}
+.nav .add i{background:var(--acc);color:var(--accink);width:44px;height:44px;border-radius:50%;font-size:28px;line-height:42px;margin-top:-20px}
+.bar{height:6px;border-radius:9px;background:var(--line);margin-top:5px;overflow:hidden}.bar span{display:block;height:100%;background:var(--acc)}
+#sheet{position:fixed;inset:0;background:#0007;z-index:10;display:none;align-items:flex-end;justify-content:center}
+#sheet.on{display:flex}
+.panel{background:var(--bg);width:100%;max-width:620px;max-height:92vh;overflow:auto;border-radius:18px 18px 0 0;padding:14px 14px 28px}
+label{display:block;font-size:12px;color:var(--mute);margin:10px 2px 3px}
+.f{width:100%;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:16px;min-width:0}
+.seg{display:flex;background:var(--line);border-radius:10px;padding:3px}.seg button{flex:1;padding:7px;border-radius:8px}.seg button.on{background:var(--card);font-weight:700}
+.empty{text-align:center;color:var(--mute);padding:24px 16px}
+#toast{position:fixed;bottom:80px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 14px;border-radius:99px;font-size:13px;display:none;z-index:20;max-width:92%}
+.note{background:var(--warn);color:var(--warnink);border-radius:10px;padding:8px 12px;margin-top:8px;font-size:13px;width:100%;text-align:left}
+#lock{display:none}body.locked #lock{display:flex;position:fixed;inset:0;z-index:30;background:var(--bg);align-items:center;justify-content:center;text-align:center;padding:24px}
+body.locked #app,body.locked #nav,body.locked #sheet,body.locked #toast{visibility:hidden}#pin{text-align:center;letter-spacing:.5em;font-size:24px;max-width:240px}
+body{padding-top:env(safe-area-inset-top)}.nav{padding-bottom:calc(10px + env(safe-area-inset-bottom))}
+</style>
+<div id="lock"></div>
+<div id="app"><div class="empty">Cargando tus datos…</div></div>
+<nav class="nav" id="nav"></nav>
+<div id="sheet"><div class="panel" id="panel"></div></div>
+<div id="toast" role="status"></div>
+<script src="config.js"></script>
+<script src="core.js"></script>
+<script src="ui.js"></script>
+<script src="lock.js"></script>
+<script src="sync.js"></script>
+</body>
+</html>
