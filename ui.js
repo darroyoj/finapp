@@ -13,26 +13,45 @@ const money=v=>evalAmount(v);
 const dec=c=>c?(c/100).toFixed(2):'';
 
 /* ---- guardado (solo en este dispositivo) ---- */
-let prevJSON='';
+let prevJSON='',loaded=false,conn=null,warned=false;
 const clone=o=>JSON.parse(JSON.stringify(o));
-function load(){
-  try{const x=localStorage.getItem(KEY);if(x)S=Object.assign(defaultState(),JSON.parse(x))}
-  catch(e){mode='error';$('#app').innerHTML='<div class="empty">No pude leer los datos guardados en este dispositivo. No se modificó nada.</div>';return false}
-  prevJSON=JSON.stringify(S);return true;
+/* base de datos local (IndexedDB), compartida con sync.js */
+function idb(rw,fn){
+  if(!conn)conn=new Promise((ok,no)=>{const r=indexedDB.open('finapp',1);r.onupgradeneeded=()=>r.result.createObjectStore('k');r.onsuccess=()=>{r.result.onclose=()=>conn=null;ok(r.result)};r.onerror=()=>{conn=null;no(r.error)}});
+  return conn.then(db=>new Promise((ok,no)=>{const t=db.transaction('k',rw),q=fn(t.objectStore('k'));t.oncomplete=()=>ok(q.result);t.onabort=t.onerror=()=>no(t.error)}));
+}
+const channel=window.BroadcastChannel?new BroadcastChannel('finapp'):null;
+async function load(){
+  try{
+    let x=await idb('readonly',o=>o.get('data'));
+    const old=localStorage.getItem(KEY);
+    if(x===undefined&&old){
+      JSON.parse(old);
+      await idb('readwrite',o=>o.put(old,'data'));
+      x=await idb('readonly',o=>o.get('data'));
+      if(x!==old)throw new Error('migración');
+    }
+    if(x!==undefined){S=Object.assign(defaultState(),JSON.parse(x));localStorage.removeItem(KEY)}
+  }catch(e){mode='error';$('#app').innerHTML='<div class="empty">No pude leer los datos guardados en este dispositivo. No se modificó nada. Cierra la app y vuelve a abrirla.</div>';return false}
+  prevJSON=JSON.stringify(S);loaded=true;return true;
 }
 function persist(){
-  prevJSON=JSON.stringify(S);
-  try{localStorage.setItem(KEY,prevJSON)}catch(e){toast('No se pudo guardar. Exporta un respaldo ahora.')}
+  if(!loaded)return Promise.resolve();
+  const json=prevJSON=JSON.stringify(S);
+  return idb('readwrite',o=>o.put(json,'data')).then(()=>{if(channel)channel.postMessage('cambio')},()=>toast('No se pudo guardar. Exporta un respaldo ahora.'));
 }
 function save(){stamp(JSON.parse(prevJSON),S,Date.now());persist();render();Sync.soon()}
-function boot(){
-  mode='local';if(!load())return;
-  render();
+async function boot(){
+  Lock.start();
+  if(!await load())return;
+  mode='local';render();
   if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();
   if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js');
-  updateRates();Lock.start();Sync.init();
+  if(channel)channel.onmessage=async()=>{if($('#sheet').classList.contains('on'))close();if(await load())render()};
+  updateRates();Sync.init();
 }
 async function updateRates(force){
+  if(!loaded)return;
   if(!force&&(S.settings.manualRates||Date.now()-(+localStorage.getItem(KEY+'-rt')||0)<6*36e5))return;
   try{
     const res=await fetch('https://api.frankfurter.dev/v2/rates?base=CAD&quotes=MXN,USD',{credentials:'omit',referrerPolicy:'no-referrer'});
@@ -112,7 +131,7 @@ function vSettings(){
   <h2>Bloqueo de la app</h2>${Lock.settings()}
   <h2>Sincronizar con Google Drive</h2>${Sync.settings()}
   <h2>Respaldo</h2><div class="btns"><button class="btn" data-a="export">Exportar respaldo</button><button class="btn s" data-a="exportcsv">Exportar CSV</button><button class="btn s" data-a="restore">Restaurar respaldo</button><button class="btn d" data-a="wipe">Borrar datos de este dispositivo</button></div>
-  <p class="sub">Tus datos se guardan en este dispositivo${Sync.on()?' y, cifrados, en tu Google Drive':''}. Exporta un respaldo de vez en cuando.</p>`;
+  <p class="sub">Tus datos se guardan en la base de datos de este dispositivo (IndexedDB)${Sync.on()?' y, cifrados, en tu Google Drive':''}. Exporta un respaldo de vez en cuando.</p>`;
 }
 function render(){
   if(mode==='loading'||mode==='error')return;
@@ -347,5 +366,4 @@ document.addEventListener('change',e=>{
   if(i==='disp'){S.settings.display=e.target.value;save()}
   if(i==='mxn'||i==='usd'){const v=parseFloat(e.target.value.replace(',','.'));if(v>0){S.settings.rates={...S.settings.rates,[i.toUpperCase()]:v};S.settings.manualRates=true;save()}else toast('Tipo de cambio no válido')}
 });
-addEventListener('storage',e=>{if(e.key===KEY){if($('#sheet').classList.contains('on'))close();if(load())render()}});
 addEventListener('online',()=>{updateRates();Sync.soon()});

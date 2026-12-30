@@ -16,7 +16,6 @@ const Crypt=(()=>{
 const Sync=(()=>{
   const NAME='finapp.enc.json',API='https://www.googleapis.com/drive/v3/files';
   let token='',exp=0,cfg=null,client=null,timer=0,busy=false,again=false,status='';
-  const idb=(mode,fn)=>new Promise((ok,no)=>{const r=indexedDB.open('finapp',1);r.onupgradeneeded=()=>r.result.createObjectStore('k');r.onerror=no;r.onsuccess=()=>{const t=r.result.transaction('k',mode),q=fn(t.objectStore('k'));t.oncomplete=()=>{r.result.close();ok(q.result)};t.onerror=no}});
   const clientId=()=>GOOGLE_CLIENT_ID||localStorage.getItem('finapp-v1-cid')||'';
   const ready=()=>token&&Date.now()<exp;
   const say=m=>{status=m;if(view==='settings'&&!document.getElementById('sheet').classList.contains('on'))render()};

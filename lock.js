@@ -17,7 +17,7 @@ const Lock=(()=>{
     document.getElementById('pin').oninput=e=>{if(e.target.value.length===6)tryPin(e.target.value)};
     const bio=document.getElementById('bio');if(bio)bio.onclick=tryBio;
     document.getElementById('forgot').onclick=e=>{const b=e.target;if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Se borrarán los datos de ESTE dispositivo. Toca otra vez para confirmar';return}
-      Sync.disconnect().then(()=>{['finapp-v1',K,'finapp-v1-rt','finapp-v1-rd'].forEach(k=>localStorage.removeItem(k));location.reload()})};
+      Sync.disconnect().then(()=>idb('readwrite',o=>o.delete('data'))).then(()=>{['finapp-v1',K,'finapp-v1-rt','finapp-v1-rd'].forEach(k=>localStorage.removeItem(k));location.reload()})};
   }
   function open_(){locked=false;last=Date.now();document.body.classList.remove('locked');box().innerHTML=''}
   async function tryPin(pin){
